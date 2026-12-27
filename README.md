@@ -1,8 +1,17 @@
 # FramePulse Lab
 
+[Try the public demo](https://framepulse-lab.rosy-cocoa-3298.chatgpt.site) · [Report a bug or suggest a feature](https://github.com/Dudix16/framepulse-lab/issues) · [Help validate CSV imports](https://github.com/Dudix16/framepulse-lab/issues/1)
+
 FramePulse Lab is a small, dependency-free frame-time analyzer for gamers, benchmarkers and hardware reviewers. Compare two per-frame CSV captures without sending the data to a server. A high average FPS can hide long individual frames; this tool makes that tradeoff visible.
 
 **Status:** v0.1.0, early prototype. No independent adoption or hardware compatibility claims have been established. The built-in datasets are deterministic, synthetic examples.
+
+## Try in your browser
+
+1. Open the public demo; no account or installation is required.
+2. Start with **Load sample runs** to explore the tradeoff between average FPS and frame pacing, or import your own per-frame CSV.
+3. If you have a real capture, please help with the [compatibility validation issue](https://github.com/Dudix16/framepulse-lab/issues/1). Only share anonymized sample data when you have permission to do so.
+
 
 ## Run locally
 
