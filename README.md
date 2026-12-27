@@ -4,12 +4,12 @@
 
 FramePulse Lab is a small, dependency-free frame-time analyzer for gamers, benchmarkers and hardware reviewers. Compare two per-frame CSV captures without sending the data to a server. A high average FPS can hide long individual frames; this tool makes that tradeoff visible.
 
-**Status:** v0.1.0, early prototype. No independent adoption or hardware compatibility claims have been established. The built-in datasets are deterministic, synthetic examples.
+**Status:** v0.2.0, early prototype. No independent adoption or hardware compatibility claims have been established. The built-in datasets are deterministic, synthetic examples.
 
 ## Try in your browser
 
 1. Open the public demo; no account or installation is required.
-2. Start with **Load sample runs** to explore the tradeoff between average FPS and frame pacing, or import your own per-frame CSV.
+2. Start with **Load sample runs** to explore the tradeoff between average FPS and frame pacing, or import/paste your own per-frame CSV.
 3. If you have a real capture, please help with the [compatibility validation issue](https://github.com/Dudix16/framepulse-lab/issues/1). Only share anonymized sample data when you have permission to do so.
 
 
@@ -28,16 +28,16 @@ The build copies four static files to `dist/`. No third-party dependencies, buil
 
 ## Use
 
-1. Collect a per-frame CSV capture using your preferred benchmark tool. If the file contains multiple processes or swap chains, filter it to one game and one swap chain first.
-2. Select baseline A, and optionally comparison B. Choose the CSV file.
-3. Verify the column and unit, then click **Analyze column**. Known column names (for example `MsBetweenPresents`, `FrameTimeMs`, `FrameTime`, `FrameTimeUs`, `FPS`) are suggested. Verify the tool's actual units; custom headers require manual selection.
+1. Collect a per-frame CSV capture using your preferred benchmark tool. Use one game and one swap chain per analysis.
+2. Select baseline A, and optionally comparison B. Choose the CSV file, or expand **Paste CSV instead**, paste the data, and click **Load pasted CSV**.
+3. Verify the column and unit. If multiple process/swap-chain groups are detected, choose one group explicitly. Click **Analyze column**. Known column names (for example `MsBetweenPresents`, `FrameTimeMs`, `FrameTime`, `FrameTimeUs`, `FPS`) are suggested. Verify the tool's actual units; custom headers require manual selection.
 4. Choose target FPS. Inspect the metrics and timelines. Export a JSON report for each run to share the measurements without the raw capture. Reports include the source filename, so inspect it before sharing.
 
-Examples: `examples/baseline.csv` and `examples/comparison.csv` contain synthetic per-frame samples, not hardware results.
+Examples: `examples/baseline.csv` and `examples/comparison.csv` contain synthetic per-frame samples, not hardware results. `examples/multi-stream.csv` is a synthetic multi-process/swap-chain fixture.
 
 ### Input format and limits
 
-CSV with a header, comma, semicolon or tab delimiters. Quoted fields and decimal commas in non-comma-delimited files are supported. Each data row represents exactly one frame. Invalid, blank, non-positive or non-finite numeric values are skipped and counted. Input is limited to 20 MiB and 500,000 data rows. Units: milliseconds, microseconds, seconds or instantaneous per-frame FPS. Periodic FPS averages are **not** per-frame observations and should not be used. Multiple-process captures must be filtered before import.
+CSV with a header, comma, semicolon or tab delimiters. Quoted fields and decimal commas in non-comma-delimited files are supported. Each data row represents exactly one frame. Invalid, blank, non-positive, non-finite or out-of-range values are skipped and counted. Supported frame times range from 0.000001 ms to 3,600,000 ms; numeric cells must be decimal or scientific notation. Input is limited to 20 MiB and 500,000 data rows. Units: milliseconds, microseconds, seconds or instantaneous per-frame FPS. Periodic FPS averages are **not** per-frame observations and should not be used. Recognized application/process name, PID and swap-chain identifier headers are grouped together. Multiple recognized groups require explicit selection; excluded rows are counted separately from invalid rows. The selector supports up to 1,000 groups. Pre-filter captures that exceed this limit or use unrecognized stream identifiers. This header detection is not a claim of full compatibility with a specific capture tool.
 
 ### Metric definitions
 
@@ -52,13 +52,13 @@ For meaningful comparisons, repeat the same scene under the same test conditions
 
 ## Privacy and limitations
 
-Analysis happens in browser memory. The app contains no backend services, network requests, telemetry, accounts, or persistence. Closing the page loses the loaded captures. Exported JSON excludes raw frame values but contains capture names and metrics. The app does not directly monitor hardware, record gameplay or recommend an unsafe system adjustment.
+Analysis happens in browser memory. The analyzer has no backend services, telemetry, accounts, or persistence and makes no data-upload requests. Source and feedback links open GitHub only when clicked. Closing the page loses the loaded captures. Exported JSON excludes raw frame values and group identifier values but contains capture names, selected column names, metrics and exclusion counts. Inspect it before sharing. The app does not directly monitor hardware, record gameplay or recommend an unsafe system adjustment.
 
 ## Roadmap
 
 - Test real, anonymized captures exported from several benchmark tools and add fixtures with permission.
 - Validate definitions against published benchmark methodologies; add explicit alternative 1% low definitions if needed.
-- Allow selecting game/process and swap chain in multi-process captures.
+- Validate process/swap-chain grouping against real capture formats, including unusual headers.
 - Add capture interval selection, chart inspection and histogram views.
 - Improve screen reader feedback and add cross-browser regression tests.
 - Consider a small Python CLI once the browser analysis workflow is validated.

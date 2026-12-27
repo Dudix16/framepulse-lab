@@ -6,6 +6,10 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
   const MAX_FRAMES = 500000;
+  const MAX_BYTES = 20 * 1024 * 1024;
+  const MAX_GROUPS = 1000;
+  const MIN_MS = 0.000001, MAX_MS = 3600000;
+  const validFrame = x => Number.isFinite(x) && x >= MIN_MS && x <= MAX_MS;
   function detectDelimiter(line) {
     const counts = {",":0,";":0,"\t":0};
     let quoted = false;
@@ -18,7 +22,9 @@
     return Object.keys(counts).sort((a,b)=>counts[b]-counts[a])[0];
   }
   function parseCSV(text) {
-    const source = String(text).replace(/^\uFEFF/,"").trim();
+    const value = String(text);
+    if (new TextEncoder().encode(value).length > MAX_BYTES) throw new Error("The CSV exceeds the 20 MiB limit.");
+    const source = value.replace(/^\uFEFF/,"").trim();
     if (!source) throw new Error("The file is empty.");
     const delimiter = detectDelimiter(source.split(/\r?\n/,1)[0]);
     const rows = [];
@@ -58,26 +64,49 @@
     }
     return {index:0,unit:"ms",recognized:false};
   }
-  function extractFrames(table,index,unit) {
+  // Group by available process and swap-chain identifiers; do not silently mix independent streams.
+  function groupRows(table, maxGroups=MAX_GROUPS) {
+    const aliases=[["application","processname","process","executable","exe"],["processid","pid"],["swapchainaddress","swapchainid","swapchain"]];
+    const columns=aliases.map(names=>table.headers.findIndex(h=>names.includes(normalized(h)))).filter(i=>i>=0);
+    if(!columns.length)return {columns,groups:[]};
+    const groups=new Map();
+    for(const row of table.rows){
+      const values=columns.map(i=>row[i]??"");
+      const key=JSON.stringify(values);
+      if(!groups.has(key)){
+        if(groups.size>=maxGroups)throw new Error("Too many process/swap-chain groups. Filter your CSV before importing.");
+        groups.set(key,{key,values,count:0,label:columns.map((col,i)=>table.headers[col]+": "+(values[i]||"(blank)")).join(" · ")});
+      }
+      groups.get(key).count++;
+    }
+    return {columns,groups:[...groups.values()].sort((a,b)=>b.count-a.count)};
+  }
+  function parseNumber(raw,delimiter){
+    const value=(delimiter===","?raw:raw.replace(",",".")).trim();
+    if(!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:e[+-]?\d+)?$/i.test(value))return NaN;
+    return Number(value);
+  }
+  function extractFrames(table,index,unit,filter=null) {
     if(!Number.isInteger(index)||index<0||index>=table.headers.length) throw new Error("Choose a valid column.");
     if(!["ms","us","s","fps"].includes(unit)) throw new Error("Choose a valid unit.");
-    const frames=[]; let skipped=0;
+    const frames=[]; let skipped=0, excluded=0;
     for(const row of table.rows) {
+      if(filter && JSON.stringify(filter.columns.map(i=>row[i]??""))!==filter.key){excluded++;continue;}
       const raw=(row[index]??"").trim();
-      const number=Number(table.delimiter===","?raw:raw.replace(",","."));
+      const number=parseNumber(raw,table.delimiter);
       const ms = unit==="us" ? number/1000 : unit==="s" ? number*1000 : unit==="fps" ? 1000/number : number;
-      if(!raw||!Number.isFinite(ms)||ms<=0) {skipped++;continue;}
+      if(!validFrame(ms)) {skipped++;continue;}
       frames.push(ms);
     }
-    if(!frames.length) throw new Error("No positive numeric frame values in the selected column.");
-    return {frames,skipped,rows:table.rows.length};
+    if(!frames.length) throw new Error("No positive numeric frame values in the selected column/group within the supported range.");
+    return {frames,skipped,excluded,rows:table.rows.length};
   }
   function percentile(sorted,q) {
     const p=(sorted.length-1)*q, lo=Math.floor(p), hi=Math.ceil(p);
     return sorted[lo]+(sorted[hi]-sorted[lo])*(p-lo);
   }
   function analyze(frames,target=60) {
-    if(!frames.length||frames.some(x=>!Number.isFinite(x)||x<=0)) throw new Error("Frame times must be positive finite values.");
+    if(!frames.length||frames.some(x=>!validFrame(x))) throw new Error("Frame times must be positive finite values within the supported range.");
     if(!Number.isFinite(target)||target<=0) throw new Error("Target FPS must be positive.");
     const sorted=Array.from(frames).sort((a,b)=>a-b);
     const total=frames.reduce((a,b)=>a+b,0), n=frames.length;
@@ -107,5 +136,5 @@
       return max;
     });
   }
-  return {MAX_FRAMES,parseCSV,guessColumn,extractFrames,percentile,analyze,demo,chartBuckets};
+  return {MAX_FRAMES,MAX_BYTES,MAX_GROUPS,MIN_MS,MAX_MS,parseCSV,guessColumn,groupRows,extractFrames,percentile,analyze,demo,chartBuckets};
 });

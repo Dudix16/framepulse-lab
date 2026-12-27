@@ -1,0 +1,8 @@
+Application,ProcessID,SwapChainAddress,MsBetweenPresents
+ExampleGame.exe,101,0x1,12.5
+ExampleGame.exe,101,0x2,42.0
+ExampleGame.exe,101,0x1,14.2
+ExampleGame.exe,102,0x1,30.0
+ExampleGame.exe,101,0x1,16.0
+ExampleOverlay.exe,999,0x1,5.5
+ExampleGame.exe,101,0x1,13.2
