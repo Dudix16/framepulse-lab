@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<meta name="description" content="Compare gaming frame times, FPS, and stuttering from local CSV captures. No uploads or accounts.">
+<title>FramePulse Lab — Frame-time analyzer</title>
+<link rel="stylesheet" href="style.css">
+<script defer src="core.js"></script>
+<script defer src="app.js"></script>
+</head>
+<body>
+<header class="topbar"><div class="brand"><span class="mark" aria-hidden="true">FP</span><div>FramePulse<span class="brand-lab"> Lab</span></div></div><div class="privacy"><span class="lock" aria-hidden="true">●</span> Local analysis</div></header>
+<main>
+<section class="intro">
+  <div><p class="eyebrow">FRAME-TIME ANALYZER</p><h1>Find the stutter.<br><em>Not just the FPS.</em></h1><p class="lead">Compare benchmark captures to see which settings actually deliver smoother gameplay.</p></div>
+  <div class="intro-actions"><button class="secondary" id="demoBtn">Load sample runs</button><button class="primary" id="saveBtn">Export report</button></div>
+</section>
+<section class="panel capture-section" aria-labelledby="capturesHeading">
+<div class="section-top"><div><h2 id="capturesHeading">Benchmark captures</h2><p>Import one or two CSV files with a frame-time or instantaneous FPS column.</p></div><div class="target"><label for="target">Target FPS</label><select id="target"><option>30</option><option selected>60</option><option>90</option><option>120</option><option>144</option><option>165</option><option>240</option></select></div></div>
+<div class="captures">
+  <article class="capture" data-run="a"><div class="run-top"><span class="run-badge a">A</span><div><h3>Baseline</h3><span class="run-name" id="name-a">No capture</span></div><button class="clear" id="clear-a" aria-label="Clear baseline">×</button></div>
+  <label class="upload" for="file-a">Choose CSV file <span>↑</span></label><input id="file-a" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" class="file">
+  <div class="mapping" id="mapping-a" hidden><label>Column<select id="column-a"></select></label><label>Unit<select id="unit-a"><option value="ms">Milliseconds</option><option value="us">Microseconds</option><option value="s">Seconds</option><option value="fps">FPS</option></select></label><button class="secondary apply" id="apply-a">Analyze column</button></div>
+  <div class="run-status" id="status-a" role="status">No data loaded.</div></article>
+  <article class="capture" data-run="b"><div class="run-top"><span class="run-badge b">B</span><div><h3>Comparison</h3><span class="run-name" id="name-b">No capture</span></div><button class="clear" id="clear-b" aria-label="Clear comparison">×</button></div>
+  <label class="upload" for="file-b">Choose CSV file <span>↑</span></label><input id="file-b" type="file" accept=".csv,.tsv,.txt,text/csv,text/tab-separated-values" class="file">
+  <div class="mapping" id="mapping-b" hidden><label>Column<select id="column-b"></select></label><label>Unit<select id="unit-b"><option value="ms">Milliseconds</option><option value="us">Microseconds</option><option value="s">Seconds</option><option value="fps">FPS</option></select></label><button class="secondary apply" id="apply-b">Analyze column</button></div>
+  <div class="run-status" id="status-b" role="status">No data loaded.</div></article>
+</div></section>
+<div class="sample-note" id="sampleNote" role="status" hidden><span>DEMO DATA</span> Synthetic captures are illustrative, not real hardware benchmarks.</div>
+<section class="metrics" aria-label="Benchmark metrics">
+  <article class="metric"><div class="metric-label">Average FPS <span>↑</span></div><div class="metric-values"><strong id="avg-a">—</strong><small id="avg-b">—</small></div><div class="legend"><i class="dot a"></i>A <i class="dot b"></i>B</div><p>Total frames / total frame time.</p></article>
+  <article class="metric"><div class="metric-label">1% low FPS <span>↑</span></div><div class="metric-values"><strong id="low-a">—</strong><small id="low-b">—</small></div><div class="legend"><i class="dot a"></i>A <i class="dot b"></i>B</div><p>FPS equivalent of the slowest 1%.</p></article>
+  <article class="metric"><div class="metric-label">P99 frame time <span>↓</span></div><div class="metric-values"><strong id="p99-a">—</strong><small id="p99-b">—</small></div><div class="legend"><i class="dot a"></i>A <i class="dot b"></i>B</div><p>99th percentile, milliseconds.</p></article>
+  <article class="metric"><div class="metric-label">Slow frames <span>↓</span></div><div class="metric-values"><strong id="spike-a">—</strong><small id="spike-b">—</small></div><div class="legend"><i class="dot a"></i>A <i class="dot b"></i>B</div><p id="thresholdText">Frames above 2× target budget.</p></article>
+</section>
+<section class="panel plot-panel"><div class="section-top"><div><h2>Frame-time timeline</h2><p>Lower is better. High peaks show long individual frames.</p></div><div class="chart-legend"><span><i class="dot a"></i>Baseline A</span><span><i class="dot b"></i>Comparison B</span><span><i class="line-key"></i>FPS budget</span></div></div>
+<div class="plot"><canvas id="chart" role="img" aria-label="Frame time timelines for the two selected captures. The metrics table below provides a numerical alternative."></canvas></div><p class="chart-note">Horizontal axis: capture progress, not synchronized time. Dense captures use peak-preserving buckets.</p></section>
+<section class="bottom-grid"><article class="panel analysis"><h2>Run comparison</h2><p id="comparisonText" aria-live="polite">Load two runs to compare frame pacing.</p><div id="deltaList"></div></article><article class="panel summary"><h2>Capture details</h2><div class="table-wrap"><table><thead><tr><th>Metric</th><th>A</th><th>B</th></tr></thead><tbody id="details"></tbody></table></div></article></section>
+<details class="panel guide"><summary>How to collect and interpret data</summary><p>Capture per-frame timing with a benchmark or recording tool and export CSV. Files must contain one sample per frame, not periodic average FPS readings. For multiple processes or swap chains, filter the capture to your game and one swap chain before import.</p><p>Choose the appropriate column and unit. Frame times are converted to milliseconds; instantaneous FPS is converted using 1000 ÷ FPS. Zero, negative and invalid values are skipped.</p><p>The 1% low here is the reciprocal of the mean of the slowest 1% of frames, which may differ from other tools. Slow frames are defined here as exceeding twice your selected FPS budget; this is a heuristic, not a diagnosis of a hardware bottleneck.</p><p>For a fair comparison, use the same scene, resolution, capture length and hardware. Long frames may be caused by many factors, including loading screens.</p></details>
+<footer><span>FramePulse Lab · v0.1.0</span><span>Open source · MIT · No server-side file upload</span></footer>
+</main>
+</body></html>

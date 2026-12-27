@@ -1,1 +1,63 @@
-# framepulse-lab
+# FramePulse Lab
+
+FramePulse Lab is a small, dependency-free frame-time analyzer for gamers, benchmarkers and hardware reviewers. Compare two per-frame CSV captures without sending the data to a server. A high average FPS can hide long individual frames; this tool makes that tradeoff visible.
+
+**Status:** v0.1.0, early prototype. No independent adoption or hardware compatibility claims have been established. The built-in datasets are deterministic, synthetic examples.
+
+## Run locally
+
+Open `src/index.html` in a recent browser (no installation or network needed). To try it from a phone, use a hosted static copy or open the HTML files in a browser that permits local scripts. To host using GitHub Pages, publish the `src/` directory via a static deployment workflow or copy its four files to your static site's root.
+
+With Node.js 20+ (optional, for building and testing):
+
+```sh
+npm test
+npm run build
+```
+
+The build copies four static files to `dist/`. No third-party dependencies, build downloads, tracking scripts, or API credentials are required.
+
+## Use
+
+1. Collect a per-frame CSV capture using your preferred benchmark tool. If the file contains multiple processes or swap chains, filter it to one game and one swap chain first.
+2. Select baseline A, and optionally comparison B. Choose the CSV file.
+3. Verify the column and unit, then click **Analyze column**. Known column names (for example `MsBetweenPresents`, `FrameTimeMs`, `FrameTime`, `FrameTimeUs`, `FPS`) are suggested. Verify the tool's actual units; custom headers require manual selection.
+4. Choose target FPS. Inspect the metrics and timelines. Export a JSON report for each run to share the measurements without the raw capture. Reports include the source filename, so inspect it before sharing.
+
+Examples: `examples/baseline.csv` and `examples/comparison.csv` contain synthetic per-frame samples, not hardware results.
+
+### Input format and limits
+
+CSV with a header, comma, semicolon or tab delimiters. Quoted fields and decimal commas in non-comma-delimited files are supported. Each data row represents exactly one frame. Invalid, blank, non-positive or non-finite numeric values are skipped and counted. Input is limited to 20 MiB and 500,000 data rows. Units: milliseconds, microseconds, seconds or instantaneous per-frame FPS. Periodic FPS averages are **not** per-frame observations and should not be used. Multiple-process captures must be filtered before import.
+
+### Metric definitions
+
+- **Average FPS:** 1000 / mean frame duration in milliseconds, equivalent to total frames divided by total observed duration.
+- **1% low FPS:** 1000 / mean duration of the slowest ceil(1% of frames). Other benchmark tools may use different definitions.
+- **P99:** linearly interpolated 99th percentile frame time, in milliseconds.
+- **Slow frames:** count/rate of frames strictly above twice the selected target frame budget (1000 / target FPS). A deliberately simple heuristic; not a diagnostic of hardware bottlenecks.
+- **Within budget:** percent of frames at or below 1000 / target FPS.
+- **Timeline:** normalized progress through each capture, rather than synchronized wall clock; for dense data, each bucket retains the longest frame.
+
+For meaningful comparisons, repeat the same scene under the same test conditions. Fine-grained stutter analysis is affected by capture quality, loading screens, frame generation, measurement method, and sample size. Extremely small samples produce unstable tail metrics.
+
+## Privacy and limitations
+
+Analysis happens in browser memory. The app contains no backend services, network requests, telemetry, accounts, or persistence. Closing the page loses the loaded captures. Exported JSON excludes raw frame values but contains capture names and metrics. The app does not directly monitor hardware, record gameplay or recommend an unsafe system adjustment.
+
+## Roadmap
+
+- Test real, anonymized captures exported from several benchmark tools and add fixtures with permission.
+- Validate definitions against published benchmark methodologies; add explicit alternative 1% low definitions if needed.
+- Allow selecting game/process and swap chain in multi-process captures.
+- Add capture interval selection, chart inspection and histogram views.
+- Improve screen reader feedback and add cross-browser regression tests.
+- Consider a small Python CLI once the browser analysis workflow is validated.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md). Please report actual observations, not synthetic stars or fabricated usage. The project is intended to earn adoption through useful features and transparent maintenance.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
