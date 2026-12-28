@@ -114,16 +114,30 @@ def execute(job):
             "completed_utc": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())}
 
 def setup():
-    print("Use a dedicated PRIVATE GitHub repository, initialized with README.")
+    print("Use a dedicated PRIVATE GitHub repository.")
     print("Use a fine-grained token limited to that repository (Contents read/write).")
     print("Do not paste the token into ChatGPT, a public file, or a terminal command.")
-    repo = input("Private repository (Dudix16/name): ").strip()
-    token = getpass.getpass("GitHub token (hidden): ").strip()
-    box = Mailbox(repo, token)
-    box.verify_private()
-    write_private(CONFIG_PATH, json.dumps({"repo":repo,"token":token}))
-    print("Private mailbox verified. Starting worker...")
-    return box
+    repo = sys.argv[1].strip() if len(sys.argv) > 1 else input("Private repository (Dudix16/name): ").strip()
+    if not re.fullmatch(r"Dudix16/[A-Za-z0-9_.-]{1,100}", repo):
+        raise ValueError("Use a dedicated private repository under Dudix16.")
+    print("Mailbox: " + repo)
+    while True:
+        token = getpass.getpass("GitHub token (hidden): ").strip()
+        if not token:
+            print("No token was entered. Paste it now, then press Enter once.")
+            continue
+        if not token.startswith("github_pat_"):
+            print("Use a new fine-grained GitHub token from Settings.")
+            continue
+        try:
+            box = Mailbox(repo, token)
+            box.verify_private()
+        except (ValueError, RuntimeError, OSError, urllib.error.URLError) as err:
+            print("Connection failed: " + str(err) + ". Check token and repository permissions, or Ctrl+C to stop.")
+            continue
+        write_private(CONFIG_PATH, json.dumps({"repo":repo,"token":token}))
+        print("Private mailbox verified. Starting worker...")
+        return box
 
 def main():
     if CONFIG_PATH.exists():
